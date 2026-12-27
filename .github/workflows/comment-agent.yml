@@ -1,1 +1,35 @@
-PLACEHOLDER
+name: smartlife-comment-agent
+
+# هر ۵ دقیقه کامنت‌های پیج را بررسی می‌کند و پاسخ می‌دهد.
+# این کار روی سرورهای گیت‌هاب اجرا می‌شود؛ به روشن بودن سرور یا رایانهٔ ما نیاز ندارد.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+    inputs:
+      send:
+        description: '1 = ارسال پاسخ واقعی، 0 = فقط بررسی'
+        default: '1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: comment-agent
+  cancel-in-progress: false
+
+jobs:
+  comment-agent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Run comment agent
+        env:
+          SOCIALAPI_API_KEY: ${{ secrets.SOCIALAPI_API_KEY }}
+          SOCIALAPI_ACCOUNT_ID: ${{ secrets.SOCIALAPI_ACCOUNT_ID }}
+          SEND: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.send || '1' }}
+        run: node comment-agent.mjs

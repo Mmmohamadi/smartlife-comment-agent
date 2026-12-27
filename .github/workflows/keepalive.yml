@@ -1,1 +1,26 @@
-PLACEHOLDER
+name: keepalive
+
+# گیت‌هاب گردش‌کار زمان‌بندی‌شده را بعد از ۶۰ روز بی‌فعالیتی مخزن خاموش می‌کند.
+# این گردش‌کار ماهی یک بار یک فایل کوچک را کامیت می‌کند تا مخزن فعال بماند.
+on:
+  schedule:
+    - cron: '0 3 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  heartbeat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Touch heartbeat file
+        run: |
+          date -u +%Y-%m-%dT%H:%M:%SZ > .heartbeat
+          git config user.name "smartlife-comment-agent"
+          git config user.email "actions@users.noreply.github.com"
+          git add .heartbeat
+          git commit -m "heartbeat" || true
+          git push
